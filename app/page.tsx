@@ -10,20 +10,19 @@ import { SkillsSection } from '@/components/sections/SkillsSection';
 import { resumePdfExists } from '@/lib/resume.server';
 
 export default function HomePage() {
-  const isDev = process.env.NODE_ENV !== 'production';
   const resumeExists = resumePdfExists();
 
   return (
     <div className="relative">
       <RouteLine />
-      <HeroSection isDev={isDev} />
-      <AboutSection isDev={isDev} />
-      <ProjectsSection isDev={isDev} />
+      <HeroSection />
+      <AboutSection />
+      <ProjectsSection />
       <SkillsSection />
-      <BeyondSection isDev={isDev} />
-      <JourneySection isDev={isDev} />
-      <ResumeSection resumeExists={resumeExists} isDev={isDev} />
-      <ContactSection isDev={isDev} />
+      <BeyondSection />
+      <JourneySection />
+      <ResumeSection resumeExists={resumeExists} />
+      <ContactSection />
     </div>
   );
 }

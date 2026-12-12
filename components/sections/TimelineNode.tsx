@@ -1,19 +1,14 @@
 'use client';
 
 import { motion } from 'motion/react';
-import { PlaceholderText } from '@/components/PlaceholderText';
 import type { JourneyEntry } from '@/content/journey';
-import { isPlaceholder } from '@/lib/placeholders';
 
 interface TimelineNodeProps {
   entry: JourneyEntry;
   index: number;
-  isDev: boolean;
 }
 
-export function TimelineNode({ entry, index, isDev }: TimelineNodeProps) {
-  const dateIsPlaceholder = isPlaceholder(entry.date);
-
+export function TimelineNode({ entry, index }: TimelineNodeProps) {
   return (
     <motion.li
       initial={{ opacity: 0, y: 18 }}
@@ -47,13 +42,7 @@ export function TimelineNode({ entry, index, isDev }: TimelineNodeProps) {
       >
         <div className="flex flex-col gap-1 md:col-span-3">
           <span className="mono-label text-[var(--accent)]">{entry.sector}</span>
-          <div className="mono-label text-[var(--muted)]">
-            {dateIsPlaceholder ? (
-              <PlaceholderText value={entry.date} isDev={isDev} fallback="Date pending" />
-            ) : (
-              entry.date
-            )}
-          </div>
+          {entry.date ? <div className="mono-label text-[var(--muted)]">{entry.date}</div> : null}
         </div>
 
         <div className="md:col-span-9">

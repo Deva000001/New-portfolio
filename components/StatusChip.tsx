@@ -1,31 +1,39 @@
-import { formatPlaceholderHint, isPlaceholder } from '@/lib/placeholders';
+import type { ProjectStatus } from '@/content/projects';
 
 interface StatusChipProps {
-  status: string;
-  isDev: boolean;
+  status: ProjectStatus;
 }
 
-export function StatusChip({ status, isDev }: StatusChipProps) {
-  const placeholder = isPlaceholder(status);
-  const display = placeholder ? formatPlaceholderHint(status) : status;
-  const isActive = /development|progress|building|active/i.test(display);
+const STATUS_LABELS: Record<ProjectStatus, string> = {
+  'in-development': 'In development',
+  built: 'Built',
+  pending: 'Pending',
+};
+
+export function StatusChip({ status }: StatusChipProps) {
+  const isInDevelopment = status === 'in-development';
+  const isPending = status === 'pending';
 
   return (
     <span
-      className={`mono-label inline-flex items-center gap-2 border px-2.5 py-1 text-[11px] ${
-        placeholder && isDev
-          ? 'border-dashed border-[var(--accent-text)] text-[var(--accent-text)]'
+      aria-label={`Status: ${STATUS_LABELS[status]}`}
+      className={`mono-label inline-flex min-h-8 items-center gap-2 border px-2.5 py-1 text-xs ${
+        isInDevelopment
+          ? 'border-[var(--accent)] text-[var(--accent-text)]'
           : 'border-[var(--hairline)] text-[var(--muted)]'
       }`}
     >
       <span
         aria-hidden="true"
-        className="h-1.5 w-1.5 rounded-full"
-        style={{
-          backgroundColor: isActive ? 'var(--live)' : 'var(--muted)',
-        }}
+        className={`h-2 w-2 rounded-full ${
+          isInDevelopment
+            ? 'bg-[var(--accent)]'
+            : isPending
+              ? 'border border-[var(--muted)] bg-transparent'
+              : 'bg-[var(--muted)]'
+        }`}
       />
-      <span>{placeholder && isDev ? `CONFIRM: ${display}` : display}</span>
+      <span>{STATUS_LABELS[status]}</span>
     </span>
   );
 }

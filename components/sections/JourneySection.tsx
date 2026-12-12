@@ -2,11 +2,7 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { TimelineNode } from '@/components/sections/TimelineNode';
 import { journeyEntries } from '@/content/journey';
 
-interface JourneySectionProps {
-  isDev: boolean;
-}
-
-export function JourneySection({ isDev }: JourneySectionProps) {
+export function JourneySection() {
   return (
     <section id="journey" aria-labelledby="journey-heading" className="py-20 md:py-28">
       <div className="route-container">
@@ -23,7 +19,7 @@ export function JourneySection({ isDev }: JourneySectionProps) {
         <div className="relative ml-2 border-l border-[var(--hairline)] sm:ml-4">
           <ol className="space-y-8">
             {journeyEntries.map((entry, idx) => (
-              <TimelineNode key={entry.id} entry={entry} index={idx} isDev={isDev} />
+              <TimelineNode key={entry.id} entry={entry} index={idx} />
             ))}
           </ol>
         </div>

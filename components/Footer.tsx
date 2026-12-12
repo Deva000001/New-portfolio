@@ -1,16 +1,10 @@
 'use client';
 
-import Link from 'next/link';
 import { CopyEmailButton } from '@/components/CopyEmailButton';
 import { LocalClock } from '@/components/LocalClock';
 import { siteConfig } from '@/content/site';
-import { formatPlaceholderHint, isLinkConfigured, isPlaceholder } from '@/lib/placeholders';
 
-interface FooterProps {
-  isDev: boolean;
-}
-
-export function Footer({ isDev }: FooterProps) {
+export function Footer() {
   const socials = [
     { label: 'LinkedIn', url: siteConfig.links.linkedin },
     { label: 'GitHub', url: siteConfig.links.github },
@@ -34,35 +28,20 @@ export function Footer({ isDev }: FooterProps) {
           </div>
 
           <div className="flex flex-col items-start gap-4 md:col-span-5 md:items-end">
-            <CopyEmailButton email={siteConfig.email} isDev={isDev} variant="compact" />
+            <CopyEmailButton email={siteConfig.email} variant="compact" />
             <div className="flex flex-wrap items-center gap-4">
-              {socials.map((item) => {
-                const configured = isLinkConfigured(item.url);
-                if (!configured && !isDev) return null;
-                if (!configured && isDev) {
-                  return (
-                    <Link
-                      key={item.label}
-                      href="/dev/content-checklist"
-                      className="mono-label border border-dashed border-[var(--accent)] px-2.5 py-1.5 text-[11px] text-[var(--accent)]"
-                    >
-                      {item.label}: {formatPlaceholderHint(item.url)}
-                    </Link>
-                  );
-                }
-                return (
-                  <a
-                    key={item.label}
-                    href={item.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-cursor="Open"
-                    className="mono-label inline-flex min-h-11 items-center text-[var(--ink)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)]"
-                  >
-                    {item.label}
-                  </a>
-                );
-              })}
+              {socials.map((item) => (
+                <a
+                  key={item.label}
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-cursor="Open"
+                  className="mono-label inline-flex min-h-11 items-center text-[var(--ink)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)]"
+                >
+                  {item.label}
+                </a>
+              ))}
             </div>
           </div>
         </div>
@@ -70,19 +49,7 @@ export function Footer({ isDev }: FooterProps) {
         <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-6">
             <p className="mono-label text-[var(--muted)]">© 2026 {siteConfig.name}</p>
-            <LocalClock
-              timezone={siteConfig.timezone}
-              location={siteConfig.location}
-              isDev={isDev}
-            />
-            {isDev && isPlaceholder(siteConfig.location) ? (
-              <Link
-                href="/dev/content-checklist"
-                className="mono-label text-[11px] text-[var(--accent)] underline underline-offset-4"
-              >
-                Content checklist
-              </Link>
-            ) : null}
+            <LocalClock timezone={siteConfig.timezone} location={siteConfig.location} />
           </div>
 
           <button

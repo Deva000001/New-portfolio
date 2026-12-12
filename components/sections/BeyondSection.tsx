@@ -1,22 +1,25 @@
 'use client';
 
 import { useRef } from 'react';
+import type { KeyboardEvent } from 'react';
 import { SectionHeader } from '@/components/SectionHeader';
 import { BeyondTile } from '@/components/sections/BeyondTile';
-import { beyondTiles } from '@/content/beyond';
+import { beyondImages } from '@/content/beyond';
 
-interface BeyondSectionProps {
-  isDev: boolean;
-}
-
-export function BeyondSection({ isDev }: BeyondSectionProps) {
+export function BeyondSection() {
   const trackRef = useRef<HTMLDivElement>(null);
 
-  const scrollByTile = (direction: -1 | 1) => {
+  const scrollByImage = (direction: -1 | 1) => {
     const track = trackRef.current;
     if (!track) return;
-    const step = Math.max(track.clientWidth * 0.72, 300);
-    track.scrollBy({ left: direction * step, behavior: 'smooth' });
+    track.scrollBy({ left: direction * track.clientWidth * 0.8, behavior: 'smooth' });
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      scrollByImage(event.key === 'ArrowLeft' ? -1 : 1);
+    }
   };
 
   return (
@@ -30,54 +33,58 @@ export function BeyondSection({ isDev }: BeyondSectionProps) {
         <div id="beyond-heading">
           <SectionHeader
             waypoint="05"
-            sector="CONTACT SHEET"
+            sector="BEYOND"
             title="Beyond the screen."
             accentWord="screen."
-            subtitle="05 FRAMES // OFF DUTY"
+            subtitle="OFF DUTY"
           />
         </div>
 
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <p className="max-w-xl text-sm text-[var(--muted)] md:text-base">
-            Curated frames outside code — travel, motorsport, learning guitar, edits, and student
-            communities. Hover, focus, or tap any frame to read the note.
+          <p className="max-w-2xl text-sm text-[var(--muted)] md:text-base">
+            Outside code, I enjoy travel, motorsport, learning guitar, and helping student
+            communities grow.
           </p>
 
-          <div className="flex items-center gap-2" aria-label="Contact sheet controls">
-            <button
-              type="button"
-              onClick={() => scrollByTile(-1)}
-              aria-label="Scroll contact sheet left"
-              className="mono-label inline-flex min-h-11 min-w-11 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] px-3 text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
-            >
-              ←
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollByTile(1)}
-              aria-label="Scroll contact sheet right"
-              className="mono-label inline-flex min-h-11 min-w-11 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] px-3 text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
-            >
-              →
-            </button>
-          </div>
+          {beyondImages.length > 0 ? (
+            <div className="flex items-center gap-2" aria-label="Image carousel controls">
+              <button
+                type="button"
+                onClick={() => scrollByImage(-1)}
+                aria-label="Scroll images left"
+                className="mono-label inline-flex min-h-11 min-w-11 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] px-3 text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+              >
+                ←
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollByImage(1)}
+                aria-label="Scroll images right"
+                className="mono-label inline-flex min-h-11 min-w-11 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] px-3 text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+              >
+                →
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
 
-      {/* Scroll-snap contact sheet track — uses native horizontal scroll without trapping vertical scroll */}
-      <div className="route-container">
-        <div
-          ref={trackRef}
-          tabIndex={0}
-          role="region"
-          aria-label="Beyond the screen horizontal contact sheet"
-          className="contact-sheet-scroll flex snap-x snap-mandatory gap-6 overflow-x-auto pb-6 focus-visible:outline-offset-4"
-        >
-          {beyondTiles.map((tile) => (
-            <BeyondTile key={tile.id} tile={tile} isDev={isDev} />
-          ))}
+      {beyondImages.length > 0 ? (
+        <div className="route-container">
+          <div
+            ref={trackRef}
+            tabIndex={0}
+            role="region"
+            aria-label="Beyond the screen image carousel"
+            onKeyDown={handleKeyDown}
+            className="contact-sheet-scroll flex snap-x snap-mandatory gap-6 overflow-x-auto pb-6 focus-visible:outline-offset-4"
+          >
+            {beyondImages.map((image) => (
+              <BeyondTile key={image.id} image={image} />
+            ))}
+          </div>
         </div>
-      </div>
+      ) : null}
     </section>
   );
 }

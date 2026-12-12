@@ -7,7 +7,6 @@ import { Nav } from '@/components/Nav';
 import { Preloader } from '@/components/Preloader';
 import { Providers } from '@/components/Providers';
 import { siteConfig } from '@/content/site';
-import { isLinkConfigured, isPlaceholder } from '@/lib/placeholders';
 import { resumePdfExists } from '@/lib/resume.server';
 import './globals.css';
 
@@ -52,9 +51,7 @@ export const metadata: Metadata = {
     siteName: `${siteConfig.shortName} — ${siteConfig.name}`,
     title: siteConfig.seo.title,
     description: siteConfig.seo.description,
-    images: !isPlaceholder(siteConfig.seo.ogImage)
-      ? [{ url: siteConfig.seo.ogImage, width: 1200, height: 630 }]
-      : [{ url: '/opengraph-image', width: 1200, height: 630 }],
+    images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
   twitter: {
     card: 'summary_large_image',
@@ -87,14 +84,9 @@ const themeInitScript = `
 `;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  const isDev = process.env.NODE_ENV !== 'production';
   const resumeExists = resumePdfExists();
 
-  const sameAs = [
-    siteConfig.links.linkedin,
-    siteConfig.links.github,
-    siteConfig.links.instagram,
-  ].filter((url) => isLinkConfigured(url));
+  const sameAs = [siteConfig.links.linkedin, siteConfig.links.github, siteConfig.links.instagram];
 
   const personJsonLd = {
     '@context': 'https://schema.org',
@@ -127,9 +119,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Preloader />
           <Cursor />
           <div className="grain-overlay" aria-hidden="true" />
-          <Nav showResumeLink={resumeExists} isDev={isDev} />
+          <Nav showResumeLink={resumeExists} />
           <main id="main-content">{children}</main>
-          <Footer isDev={isDev} />
+          <Footer />
         </Providers>
       </body>
     </html>

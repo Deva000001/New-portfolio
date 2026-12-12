@@ -8,12 +8,11 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 
 interface NavProps {
   showResumeLink: boolean;
-  isDev: boolean;
 }
 
 const SECTION_IDS = ['hero', 'about', 'work', 'skills', 'beyond', 'journey', 'resume', 'contact'];
 
-export function Nav({ showResumeLink, isDev }: NavProps) {
+export function Nav({ showResumeLink }: NavProps) {
   const pathname = usePathname();
   const isHome = pathname === '/';
   const [activeId, setActiveId] = useState<string>('hero');
@@ -27,7 +26,7 @@ export function Nav({ showResumeLink, isDev }: NavProps) {
       { id: 'journey', label: 'Journey', href: '/#journey', waypoint: 'WP 06' },
       { id: 'contact', label: 'Contact', href: '/#contact', waypoint: 'END' },
     ];
-    if (showResumeLink || isDev) {
+    if (showResumeLink) {
       base.splice(4, 0, {
         id: 'resume',
         label: 'Résumé',
@@ -36,9 +35,9 @@ export function Nav({ showResumeLink, isDev }: NavProps) {
       });
     }
     return base;
-  }, [showResumeLink, isDev]);
+  }, [showResumeLink]);
 
-  const effectiveActiveId = isHome ? activeId : pathname.startsWith('/projects') ? 'work' : '';
+  const effectiveActiveId = isHome ? activeId : '';
 
   useEffect(() => {
     if (!isHome) return;
@@ -78,14 +77,6 @@ export function Nav({ showResumeLink, isDev }: NavProps) {
             >
               Dev
             </Link>
-            {isDev ? (
-              <Link
-                href="/dev/content-checklist"
-                className="mono-label hidden border border-[var(--accent-text)]/45 bg-[var(--surface)] px-2 py-1 text-[10px] text-[var(--accent-text)] sm:inline-flex"
-              >
-                Checklist
-              </Link>
-            ) : null}
           </div>
 
           <nav aria-label="Primary" className="hidden items-center gap-6 md:flex">
@@ -97,9 +88,7 @@ export function Nav({ showResumeLink, isDev }: NavProps) {
                   href={item.href}
                   aria-current={isActive ? 'location' : undefined}
                   className={`mono-label relative inline-flex min-h-11 items-center transition-colors duration-200 ${
-                    isActive
-                      ? 'text-[var(--ink)]'
-                      : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                    isActive ? 'text-[var(--ink)]' : 'text-[var(--muted)] hover:text-[var(--ink)]'
                   }`}
                 >
                   {item.label}

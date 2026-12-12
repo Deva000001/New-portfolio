@@ -1,15 +1,11 @@
-import Link from 'next/link';
 import { siteConfig } from '@/content/site';
 
 interface ResumeSectionProps {
   resumeExists: boolean;
-  isDev: boolean;
 }
 
-export function ResumeSection({ resumeExists, isDev }: ResumeSectionProps) {
-  if (!resumeExists && !isDev) {
-    return null;
-  }
+export function ResumeSection({ resumeExists }: ResumeSectionProps) {
+  if (!resumeExists) return null;
 
   return (
     <section id="resume" aria-labelledby="resume-heading" className="py-12 md:py-16">
@@ -56,19 +52,7 @@ export function ResumeSection({ resumeExists, isDev }: ResumeSectionProps) {
                     View in browser ↗
                   </a>
                 </>
-              ) : (
-                <div className="flex flex-col items-start gap-2 md:items-end">
-                  <span className="mono-label border border-dashed border-[var(--accent)] px-3 py-2 text-xs text-[var(--accent)]">
-                    Missing: /{siteConfig.resume.publicFile}
-                  </span>
-                  <Link
-                    href="/dev/content-checklist"
-                    className="mono-label text-[11px] text-[var(--muted)] underline underline-offset-4 hover:text-[var(--ink)]"
-                  >
-                    Hidden in production until PDF is added →
-                  </Link>
-                </div>
-              )}
+              ) : null}
             </div>
           </div>
         </div>

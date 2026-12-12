@@ -21,13 +21,6 @@ export interface SiteConfig {
     github: string;
     instagram: string;
   };
-  portrait: {
-    src: string;
-    alt: string;
-    width: number;
-    height: number;
-    placeholderLabel: string;
-  };
   about: {
     headline: string;
     paragraphs: [string, string];
@@ -38,7 +31,6 @@ export interface SiteConfig {
   };
   resume: {
     path: string;
-    publicFile: string;
     title: string;
     summary: string;
     meta: string;
@@ -49,7 +41,6 @@ export interface SiteConfig {
   seo: {
     title: string;
     description: string;
-    ogImage: string;
   };
 }
 
@@ -59,7 +50,7 @@ export const siteConfig: SiteConfig = {
   degree: 'B.Tech Computer Science & Engineering',
   domain: 'https://mdev.co.in',
   eyebrowRole: 'BUILDER',
-  location: '[Hyderabad, India]',
+  location: 'Hyderabad, India',
   timezone: 'Asia/Kolkata',
   tagline: {
     prefix: 'Curious by default.',
@@ -72,16 +63,9 @@ export const siteConfig: SiteConfig = {
   email: 'madhavaramdevanandrao@gmail.com',
   emailSubject: "Hello Dev — let's connect",
   links: {
-    linkedin: 'www.linkedin.com/in/devanand-madhavaram-30616a300',
+    linkedin: 'https://www.linkedin.com/in/devanand-madhavaram-30616a300',
     github: 'https://github.com/Deva000001',
     instagram: 'https://instagram.com/devanand_madhavaram',
-  },
-  portrait: {
-    src: '[ADD: portrait photo path /images/portrait.webp]',
-    alt: 'Portrait of M. Devanand Rao (Dev)',
-    width: 1200,
-    height: 1500,
-    placeholderLabel: 'Portrait — M. Devanand Rao (4:5)',
   },
   about: {
     headline: 'I learn how systems work by building them myself.',
@@ -91,13 +75,15 @@ export const siteConfig: SiteConfig = {
     ],
     currently: [
       { label: 'Building', value: 'ORBIT (DEV-LOCAL-AI)' },
-      { label: 'Learning', value: 'Advanced Machine Learning, Data Science, Natural Language Processing' },
+      {
+        label: 'Learning',
+        value: 'Advanced Machine Learning, Data Science, Natural Language Processing',
+      },
       { label: 'Exploring', value: 'Local AI models & data science' },
     ],
   },
   resume: {
     path: '/resume/Devanand_Madhavaram_CV.pdf',
-    publicFile: 'public/resume/Devanand_Madhavaram_CV.pdf',
     title: 'M. Devanand Rao — Curriculum Vitae',
     summary:
       'Computer Science & Engineering graduate (B.Tech) working across AI/ML, software engineering, frontend web development, data analytics, and Android (Kotlin, Jetpack Compose).',
@@ -110,6 +96,5 @@ export const siteConfig: SiteConfig = {
     title: 'Dev (M. Devanand Rao) | Software & AI Builder',
     description:
       'Personal portfolio of M. Devanand Rao (Dev) — Computer Science graduate building software, Android apps, and offline-first local AI systems.',
-    ogImage: '[ADD: custom OG share image path /images/og-cover.png]',
   },
 };

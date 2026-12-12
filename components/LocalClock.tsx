@@ -1,15 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { isPlaceholder } from '@/lib/placeholders';
 
 interface LocalClockProps {
   timezone: string;
   location: string;
-  isDev: boolean;
 }
 
-export function LocalClock({ timezone, location, isDev }: LocalClockProps) {
+export function LocalClock({ timezone, location }: LocalClockProps) {
   const [timeText, setTimeText] = useState<string>('--:--');
 
   useEffect(() => {
@@ -34,11 +32,9 @@ export function LocalClock({ timezone, location, isDev }: LocalClockProps) {
     return () => window.clearInterval(interval);
   }, [timezone]);
 
-  const locationDisplay = isPlaceholder(location) ? (isDev ? location : 'Local time') : location;
-
   return (
     <div className="mono-label flex items-center gap-2 text-[var(--muted)]">
-      <span>{locationDisplay}</span>
+      <span>{location}</span>
       <span aria-hidden="true">·</span>
       <time dateTime={timeText} className="text-[var(--ink)]">
         {timeText}

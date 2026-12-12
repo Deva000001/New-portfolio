@@ -1,7 +1,7 @@
 export interface JourneyEntry {
   id: string;
   sector: string;
-  date: string;
+  date?: string;
   title: string;
   description: string;
   isNextChapter?: boolean;
@@ -19,7 +19,6 @@ export const journeyEntries: JourneyEntry[] = [
   {
     id: 'android-learning',
     sector: 'SEC 02',
-    date: '[ADD: Android learning date]',
     title: 'Started building for Android with Kotlin & Jetpack Compose',
     description:
       'Explored native Android development through projects including RideRentLink and on-device text recognition with CameraX and Google ML Kit.',
@@ -27,7 +26,6 @@ export const journeyEntries: JourneyEntry[] = [
   {
     id: 'student-community',
     sector: 'SEC 03',
-    date: '[ADD: community leadership date]',
     title: 'Community leadership — 500+ student members',
     description:
       'Managed a student community of 500+ members centred on Italian learning and university applications, alongside teaching and volunteering.',
@@ -58,7 +56,6 @@ export const journeyEntries: JourneyEntry[] = [
   {
     id: 'orbit-build',
     sector: 'SEC 07',
-    date: '[ADD: ORBIT start date]',
     title: 'Started ORBIT (DEV-LOCAL-AI)',
     description:
       'Began building a personal offline-first local AI assistant with local model integration, streaming responses, SQLite memory, and local project indexing.',

@@ -1,15 +1,25 @@
-import Link from 'next/link';
 import { SectionHeader } from '@/components/SectionHeader';
-import { ProjectSpread } from '@/components/sections/ProjectSpread';
 import { StatusChip } from '@/components/StatusChip';
 import { alsoBuiltProjects, featuredProjects } from '@/content/projects';
-import { formatPlaceholderHint, isLinkConfigured, isPlaceholder } from '@/lib/placeholders';
 
-interface ProjectsSectionProps {
-  isDev: boolean;
+function ProjectTags({ tags }: { tags: string[] }) {
+  if (tags.length === 0) return null;
+
+  return (
+    <ul className="flex flex-wrap gap-2" aria-label="Technologies">
+      {tags.map((tag) => (
+        <li
+          key={tag}
+          className="mono-label border border-[var(--hairline)] px-2.5 py-1 text-xs text-[var(--muted)]"
+        >
+          {tag}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
-export function ProjectsSection({ isDev }: ProjectsSectionProps) {
+export function ProjectsSection() {
   return (
     <section id="work" aria-labelledby="work-heading" className="py-20 md:py-28">
       <div className="route-container">
@@ -19,22 +29,49 @@ export function ProjectsSection({ isDev }: ProjectsSectionProps) {
             sector="SELECTED WORK"
             title="Things I have built."
             accentWord="built."
-            subtitle="01 / 02 FEATURED"
+            subtitle="02 FEATURED"
           />
         </div>
 
-        <div>
-          {featuredProjects.map((project) => (
-            <ProjectSpread
-              key={project.slug}
-              project={project}
-              totalCount={featuredProjects.length}
-              isDev={isDev}
-            />
+        <div className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+          {featuredProjects.map((project, index) => (
+            <article
+              key={project.id}
+              id={`project-${project.id}`}
+              className="grid grid-cols-1 gap-6 py-8 md:grid-cols-12 md:items-center md:gap-10 md:py-12"
+            >
+              <div className="md:col-span-5">
+                <p className="mono-label text-[var(--muted)]">
+                  {String(index + 1).padStart(2, '0')}
+                </p>
+                <h3 className="font-display mt-2 text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.98] font-bold tracking-[-0.03em] text-[var(--ink)]">
+                  {project.name}
+                </h3>
+                <div className="mt-5">
+                  <StatusChip status={project.status} />
+                </div>
+              </div>
+
+              <div className="flex flex-col items-start gap-5 md:col-span-7">
+                <p className="max-w-3xl text-base leading-[1.65] text-[var(--muted)] md:text-lg">
+                  {project.description}
+                </p>
+                <ProjectTags tags={project.tags} />
+                {project.githubUrl ? (
+                  <a
+                    href={project.githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-primary-orange px-5 py-3"
+                  >
+                    GitHub
+                  </a>
+                ) : null}
+              </div>
+            </article>
           ))}
         </div>
 
-        {/* Restrained "Also built" index */}
         <div id="also-built" className="mt-16 border-t border-[var(--hairline)] pt-12">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
             <h3 className="mono-label text-[var(--ink)]">ALSO BUILT</h3>
@@ -42,65 +79,43 @@ export function ProjectsSection({ isDev }: ProjectsSectionProps) {
           </div>
 
           <ul className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
-            {alsoBuiltProjects.map((item) => {
-              const hasLink = isLinkConfigured(item.link);
-              const visibleStack = item.stack.filter((tech) => !isPlaceholder(tech) || isDev);
+            {alsoBuiltProjects.map((project) => (
+              <li
+                key={project.id}
+                id={`project-${project.id}`}
+                className="grid grid-cols-1 gap-4 py-5 md:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_auto_6rem] md:items-center md:gap-6"
+              >
+                <div>
+                  <h4 className="font-display text-xl font-semibold tracking-tight text-[var(--ink)]">
+                    {project.name}
+                  </h4>
+                  <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
+                    {project.description}
+                  </p>
+                </div>
 
-              return (
-                <li
-                  key={item.id}
-                  className="grid grid-cols-1 gap-3 py-5 md:grid-cols-12 md:items-center md:gap-6"
-                >
-                  <div className="md:col-span-4">
-                    <p className="font-display text-xl font-semibold tracking-tight text-[var(--ink)]">
-                      {item.name}
-                    </p>
-                    <p className="mt-1 text-sm text-[var(--muted)]">{item.summary}</p>
-                  </div>
+                <div>
+                  <ProjectTags tags={project.tags} />
+                </div>
 
-                  <div className="flex flex-wrap gap-2 md:col-span-4">
-                    {visibleStack.map((tech) => {
-                      const placeholder = isPlaceholder(tech);
-                      return (
-                        <span
-                          key={tech}
-                          className={`mono-label border px-2 py-0.5 text-[11px] ${
-                            placeholder
-                              ? 'border-dashed border-[var(--accent-text)] text-[var(--accent-text)]'
-                              : 'border-[var(--hairline)] text-[var(--muted)]'
-                          }`}
-                        >
-                          {placeholder ? `ADD: ${formatPlaceholderHint(tech)}` : tech}
-                        </span>
-                      );
-                    })}
-                  </div>
+                <div>
+                  <StatusChip status={project.status} />
+                </div>
 
-                  <div className="flex items-center justify-between gap-4 md:col-span-4 md:justify-end">
-                    <StatusChip status={item.status} isDev={isDev} />
-
-                    {hasLink ? (
-                      <a
-                        href={item.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        data-cursor="Open"
-                        className="mono-label inline-flex min-h-11 items-center text-[var(--ink)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:decoration-[var(--accent)]"
-                      >
-                        View ↗
-                      </a>
-                    ) : isDev ? (
-                      <Link
-                        href="/dev/content-checklist"
-                        className="mono-label text-[11px] text-[var(--accent-text)] underline underline-offset-4"
-                      >
-                        Add link
-                      </Link>
-                    ) : null}
-                  </div>
-                </li>
-              );
-            })}
+                <div>
+                  {project.githubUrl ? (
+                    <a
+                      href={project.githubUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mono-label inline-flex min-h-11 items-center justify-start text-[var(--ink)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:decoration-[var(--accent)] md:justify-end"
+                    >
+                      GitHub
+                    </a>
+                  ) : null}
+                </div>
+              </li>
+            ))}
           </ul>
         </div>
       </div>

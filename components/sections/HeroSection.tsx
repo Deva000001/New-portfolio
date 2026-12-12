@@ -3,17 +3,11 @@
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { LocalClock } from '@/components/LocalClock';
-import { PlaceholderText } from '@/components/PlaceholderText';
 import { siteConfig } from '@/content/site';
-import { isPlaceholder } from '@/lib/placeholders';
-
-interface HeroSectionProps {
-  isDev: boolean;
-}
 
 const HERO_LETTERS = ['D', 'E', 'V'];
 
-export function HeroSection({ isDev }: HeroSectionProps) {
+export function HeroSection() {
   const lettersContainerRef = useRef<HTMLDivElement>(null);
   const letterRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const [letterAxes, setLetterAxes] = useState<Array<{ wght: number; wdth: number }>>([
@@ -73,9 +67,6 @@ export function HeroSection({ isDev }: HeroSectionProps) {
     };
   }, []);
 
-  const locationIsPlaceholder = isPlaceholder(siteConfig.location);
-  const statusIsPlaceholder = isPlaceholder(siteConfig.heroStatus);
-
   return (
     <section
       id="hero"
@@ -92,14 +83,11 @@ export function HeroSection({ isDev }: HeroSectionProps) {
             </span>
             <span className="mono-label text-[var(--ink)]">
               {siteConfig.name.toUpperCase()} / {siteConfig.eyebrowRole}
-              {!locationIsPlaceholder ? ` / ${siteConfig.location.toUpperCase()}` : ''}
+              {` / ${siteConfig.location.toUpperCase()}`}
             </span>
-            {locationIsPlaceholder && isDev ? (
-              <PlaceholderText value={siteConfig.location} isDev={isDev} />
-            ) : null}
           </div>
 
-          <LocalClock timezone={siteConfig.timezone} location={siteConfig.location} isDev={isDev} />
+          <LocalClock timezone={siteConfig.timezone} location={siteConfig.location} />
         </div>
 
         {/* Monumental interactive display wordmark */}
@@ -158,40 +146,26 @@ export function HeroSection({ isDev }: HeroSectionProps) {
             className="flex flex-col items-start gap-5 md:col-span-5 md:items-end"
           >
             {/* Status line with pulsing green dot */}
-            {!statusIsPlaceholder || isDev ? (
-              <div className="flex items-center gap-2.5">
-                <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
-                  <span
-                    className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75"
-                    style={{ backgroundColor: 'var(--live)' }}
-                  />
-                  <span
-                    className="relative inline-flex h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: 'var(--live)' }}
-                  />
-                </span>
-                {statusIsPlaceholder ? (
-                  <PlaceholderText value={siteConfig.heroStatus} isDev={isDev} />
-                ) : (
-                  <span className="mono-label text-[var(--ink)]">{siteConfig.heroStatus}</span>
-                )}
-              </div>
-            ) : null}
+            <div className="flex items-center gap-2.5">
+              <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
+                <span
+                  className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75"
+                  style={{ backgroundColor: 'var(--live)' }}
+                />
+                <span
+                  className="relative inline-flex h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: 'var(--live)' }}
+                />
+              </span>
+              <span className="mono-label text-[var(--ink)]">{siteConfig.heroStatus}</span>
+            </div>
 
             {/* Primary & Secondary CTAs */}
             <div className="flex flex-wrap items-center gap-3">
-              <a
-                href="#work"
-                data-cursor="Explore"
-                className="btn-primary-orange px-5 py-3"
-              >
+              <a href="#work" data-cursor="Explore" className="btn-primary-orange px-5 py-3">
                 Explore my work ↓
               </a>
-              <a
-                href="#contact"
-                data-cursor="Connect"
-                className="btn-secondary-outline px-5 py-3"
-              >
+              <a href="#contact" data-cursor="Connect" className="btn-secondary-outline px-5 py-3">
                 Let&apos;s connect
               </a>
             </div>
