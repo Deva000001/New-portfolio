@@ -17,7 +17,7 @@
   font-weight: 600;
   letter-spacing: 0.12em;
   cursor: pointer;
-  box-shadow: 0 5px 20px rgb(0 0 0 / 12%);
+  box-shadow: 0 5px 20px var(--shadow-card);
 }
 
 .launcher:hover {
@@ -73,7 +73,7 @@
   background: var(--pit-background);
   padding: var(--pit-panel-padding);
   color: var(--pit-ink);
-  box-shadow: 0 18px 60px rgb(0 0 0 / 24%);
+  box-shadow: 0 18px 60px var(--shadow-panel);
   overscroll-behavior: contain;
   cursor: auto;
 }

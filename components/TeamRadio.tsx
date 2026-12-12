@@ -26,17 +26,6 @@ const RADIO_DOT_DURATION_MS = 1300;
 const RADIO_WAVE_DURATION_MS = 620;
 const RADIO_TRIGGER_LABEL = 'RADIO';
 const RADIO_TRIGGER_ARIA_LABEL = 'Toggle Team Radio panel';
-const RADIO_COLORS = {
-  black: '#0B0B0C',
-  surface: '#141416',
-  beige: '#E9E3D6',
-  orange: '#FF4D00',
-  muted: '#A8A69E',
-  border: 'rgb(255 77 0 / 62%)',
-  shadow: 'rgb(0 0 0 / 18%)',
-  panelShadow: 'rgb(0 0 0 / 28%)',
-  divider: 'rgb(255 255 255 / 9%)',
-} as const;
 const RADIO_PANEL_ID = 'team-radio-panel';
 const VOICE_PREFERENCE_KEY = 'team-radio-voice-enabled';
 
@@ -46,15 +35,6 @@ interface ActiveRadioSound {
 }
 
 type RadioStyle = CSSProperties & {
-  '--radio-black': string;
-  '--radio-surface': string;
-  '--radio-beige': string;
-  '--radio-orange': string;
-  '--radio-muted': string;
-  '--radio-border': string;
-  '--radio-shadow': string;
-  '--radio-panel-shadow': string;
-  '--radio-divider': string;
   '--radio-trigger-height': string;
   '--radio-panel-width': string;
   '--radio-panel-max-height': string;
@@ -68,15 +48,6 @@ type RadioStyle = CSSProperties & {
 };
 
 const RADIO_STYLE: RadioStyle = {
-  '--radio-black': RADIO_COLORS.black,
-  '--radio-surface': RADIO_COLORS.surface,
-  '--radio-beige': RADIO_COLORS.beige,
-  '--radio-orange': RADIO_COLORS.orange,
-  '--radio-muted': RADIO_COLORS.muted,
-  '--radio-border': RADIO_COLORS.border,
-  '--radio-shadow': RADIO_COLORS.shadow,
-  '--radio-panel-shadow': RADIO_COLORS.panelShadow,
-  '--radio-divider': RADIO_COLORS.divider,
   '--radio-trigger-height': `${RADIO_TRIGGER_HEIGHT_PX}px`,
   '--radio-panel-width': `${RADIO_PANEL_WIDTH_PX}px`,
   '--radio-panel-max-height': `${RADIO_PANEL_MAX_HEIGHT_PX}px`,

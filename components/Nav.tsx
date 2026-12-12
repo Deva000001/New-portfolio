@@ -104,7 +104,7 @@ export function Nav({ showResumeLink }: NavProps) {
             })}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             <PitBoard resumeExists={showResumeLink} />
             <ThemeToggle />
             <button
@@ -112,7 +112,7 @@ export function Nav({ showResumeLink }: NavProps) {
               onClick={() => setMenuOpen(true)}
               aria-label="Open navigation menu"
               aria-expanded={menuOpen}
-              className="mono-label inline-flex min-h-11 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2 text-[var(--ink)] md:hidden"
+              className="mono-label inline-flex min-h-11 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] px-1 py-2 text-[var(--ink)] sm:px-4 md:hidden"
             >
               Menu
             </button>

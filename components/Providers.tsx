@@ -7,12 +7,14 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
+import { THEME_DEFAULT, THEME_PALETTES, THEME_STORAGE_KEY, type Theme } from '@/lib/theme';
 
-export type Theme = 'light' | 'dark';
+export type { Theme } from '@/lib/theme';
 
 interface ThemeContextValue {
   theme: Theme;
@@ -22,32 +24,43 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-const STORAGE_KEY = 'dev-route-theme';
 const THEME_EVENT = 'dev-route-theme-change';
 
+function isTheme(value: string | null): value is Theme {
+  return value === 'light' || value === 'dark';
+}
+
+function applyTheme(theme: Theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.documentElement.style.colorScheme = THEME_PALETTES[theme].colorScheme;
+
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+    meta.setAttribute('content', THEME_PALETTES[theme].background);
+  });
+  document
+    .querySelector<HTMLMetaElement>('meta[name="color-scheme"]')
+    ?.setAttribute('content', THEME_PALETTES[theme].colorScheme);
+}
+
 function readClientTheme(): Theme {
-  if (typeof document === 'undefined') return 'light';
+  if (typeof document === 'undefined') return THEME_DEFAULT;
   const attr = document.documentElement.getAttribute('data-theme');
-  if (attr === 'dark' || attr === 'light') return attr;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return isTheme(attr) ? attr : THEME_DEFAULT;
 }
 
 function subscribeTheme(callback: () => void): () => void {
-  const media = window.matchMedia('(prefers-color-scheme: dark)');
-  const onMediaChange = () => {
-    if (!window.localStorage.getItem(STORAGE_KEY)) {
-      const next: Theme = media.matches ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', next);
-      callback();
-    }
+  const onStorage = (event: StorageEvent) => {
+    if (event.key !== THEME_STORAGE_KEY && event.key !== null) return;
+    const next = isTheme(event.newValue) ? event.newValue : THEME_DEFAULT;
+    applyTheme(next);
+    callback();
   };
-  media.addEventListener('change', onMediaChange);
+
   window.addEventListener(THEME_EVENT, callback);
-  window.addEventListener('storage', callback);
+  window.addEventListener('storage', onStorage);
   return () => {
-    media.removeEventListener('change', onMediaChange);
     window.removeEventListener(THEME_EVENT, callback);
-    window.removeEventListener('storage', callback);
+    window.removeEventListener('storage', onStorage);
   };
 }
 
@@ -60,11 +73,23 @@ export function useTheme(): ThemeContextValue {
 }
 
 export function Providers({ children }: { children: ReactNode }) {
-  const theme = useSyncExternalStore<Theme>(subscribeTheme, readClientTheme, () => 'light');
+  const theme = useSyncExternalStore<Theme>(subscribeTheme, readClientTheme, () => THEME_DEFAULT);
+
+  useLayoutEffect(() => {
+    let next: Theme = THEME_DEFAULT;
+    try {
+      const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+      if (isTheme(stored)) next = stored;
+    } catch {}
+    applyTheme(next);
+    window.dispatchEvent(new Event(THEME_EVENT));
+  }, []);
 
   const setTheme = useCallback((next: Theme) => {
-    document.documentElement.setAttribute('data-theme', next);
-    window.localStorage.setItem(STORAGE_KEY, next);
+    applyTheme(next);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, next);
+    } catch {}
     window.dispatchEvent(new Event(THEME_EVENT));
   }, []);
 

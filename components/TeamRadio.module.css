@@ -148,7 +148,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  color: var(--radio-orange);
+  color: var(--radio-orange-text);
   white-space: nowrap;
 }
 
@@ -181,7 +181,7 @@
   border: 1px solid var(--radio-border);
   background: transparent;
   padding: 0 0.5rem;
-  color: var(--radio-orange);
+  color: var(--radio-orange-text);
   font-family: var(--font-mono);
   font-size: 0.52rem;
   font-weight: 700;
@@ -200,7 +200,7 @@
 
 .closeButton:hover {
   border-color: var(--radio-orange);
-  color: var(--radio-orange);
+  color: var(--radio-orange-text);
 }
 
 .transmissionMeta {
@@ -213,7 +213,7 @@
 }
 
 .engineerLabel {
-  color: var(--radio-orange);
+  color: var(--radio-orange-text);
 }
 
 .sectorChange {

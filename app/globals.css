@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 :root {
-  /* Light "Bone" (default) */
+  color-scheme: light;
   --bg: #edeae2;
   --surface: #f6f4ee;
   --ink: #11110f;
@@ -13,14 +13,35 @@
   --accent-text: #b53606;
   --accent-ink: #11110f;
   --live: #2bb673;
+  --bg-elevated: var(--surface);
+  --text: var(--ink);
+  --text-muted: var(--muted);
+  --border: var(--hairline);
+  --focus-ring: var(--accent);
+  --scrim: rgb(11 11 12 / 48%);
+  --shadow-card: rgb(0 0 0 / 12%);
+  --shadow-panel: rgb(0 0 0 / 24%);
+  --sticker-outline: #fff;
+  --sticker-shadow: rgb(0 0 0 / 18%);
+
+  --radio-black: #0b0b0c;
+  --radio-surface: #141416;
+  --radio-beige: #e9e3d6;
+  --radio-orange: #ff4d00;
+  --radio-orange-text: #ff4d00;
+  --radio-muted: #a8a69e;
+  --radio-border: rgb(255 77 0 / 62%);
+  --radio-shadow: rgb(0 0 0 / 18%);
+  --radio-panel-shadow: rgb(0 0 0 / 28%);
+  --radio-divider: rgb(255 255 255 / 9%);
 
   /* Motion & Layout */
   --ease-route: cubic-bezier(0.22, 1, 0.36, 1);
   --container-max: 1440px;
 }
 
-[data-theme='dark'] {
-  /* Dark "Pit lane" */
+:root[data-theme='dark'] {
+  color-scheme: dark;
   --bg: #0b0b0c;
   --surface: #141416;
   --ink: #edeae2;
@@ -32,25 +53,28 @@
   --accent-text: #ff7a45;
   --accent-ink: #0b0b0c;
   --live: #2bb673;
-}
+  --bg-elevated: var(--surface);
+  --text: var(--ink);
+  --text-muted: var(--muted);
+  --border: var(--hairline);
+  --focus-ring: var(--accent);
+  --sticker-outline: #fff;
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #0b0b0c;
-    --surface: #141416;
-    --ink: #edeae2;
-    --muted: #9a998f;
-    --hairline: rgba(237, 234, 226, 0.14);
-    --accent: #ff7a45;
-    --accent-hover: #ff9466;
-    --accent-btn-hover: #ff9466;
-    --accent-text: #ff7a45;
-    --accent-ink: #0b0b0c;
-  }
+  --radio-black: #0b0b0c;
+  --radio-surface: #141416;
+  --radio-beige: #e9e3d6;
+  --radio-orange: #ff4d00;
+  --radio-orange-text: #ff4d00;
+  --radio-muted: #a8a69e;
+  --radio-border: rgb(255 77 0 / 62%);
+  --radio-shadow: rgb(0 0 0 / 18%);
+  --radio-panel-shadow: rgb(0 0 0 / 28%);
+  --radio-divider: rgb(255 255 255 / 9%);
 }
 
 /* Locally inverted editorial surface (used by Beyond the Screen) */
 [data-surface='inverted'] {
+  color-scheme: dark;
   --bg: #0b0b0c;
   --surface: #141416;
   --ink: #edeae2;
@@ -61,9 +85,16 @@
   --accent-btn-hover: #ff9466;
   --accent-text: #ff7a45;
   --accent-ink: #0b0b0c;
+  --bg-elevated: var(--surface);
+  --text: var(--ink);
+  --text-muted: var(--muted);
+  --border: var(--hairline);
+  --focus-ring: var(--accent);
+  --sticker-outline: #fff;
 }
 
-[data-theme='dark'] [data-surface='inverted'] {
+:root[data-theme='dark'] [data-surface='inverted'] {
+  color-scheme: light;
   --bg: #edeae2;
   --surface: #f6f4ee;
   --ink: #11110f;
@@ -74,21 +105,12 @@
   --accent-btn-hover: #f35b22;
   --accent-text: #b53606;
   --accent-ink: #11110f;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) [data-surface='inverted'] {
-    --bg: #edeae2;
-    --surface: #f6f4ee;
-    --ink: #11110f;
-    --muted: #66655e;
-    --hairline: rgba(17, 17, 15, 0.14);
-    --accent: #e8480c;
-    --accent-hover: #c93c08;
-    --accent-btn-hover: #f35b22;
-    --accent-text: #b53606;
-    --accent-ink: #11110f;
-  }
+  --bg-elevated: var(--surface);
+  --text: var(--ink);
+  --text-muted: var(--muted);
+  --border: var(--hairline);
+  --focus-ring: var(--accent);
+  --sticker-outline: #fff;
 }
 
 @theme inline {
@@ -114,9 +136,6 @@ body {
   font-family: var(--font-sans);
   line-height: 1.6;
   overflow-x: clip;
-  transition:
-    background-color 280ms var(--ease-route),
-    color 280ms var(--ease-route);
 }
 
 /* Subtle paper grain at ultra-low opacity */
@@ -138,7 +157,7 @@ body {
 
 /* Accessible focus rings */
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
   border-radius: 2px;
 }

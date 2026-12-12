@@ -1,0 +1,139 @@
+.switch {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+  padding: 2px;
+}
+
+.option {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  border: 1px solid var(--hairline);
+  background: var(--bg);
+  padding: 0 0.45rem;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.option[aria-checked='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.option:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.icon {
+  width: 0.8rem;
+  height: 0.8rem;
+  flex: 0 0 auto;
+}
+
+.lights {
+  position: fixed;
+  z-index: 101;
+  top: max(var(--lights-top), env(safe-area-inset-top));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--lights-gap);
+  transform: translateX(-50%);
+  border: 1px solid var(--lights-border);
+  border-radius: 999px;
+  background: var(--lights-background);
+  padding: 0.4rem 0.65rem;
+  color: var(--lights-text);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.lamps {
+  display: flex;
+  align-items: center;
+  gap: var(--lamp-gap);
+}
+
+.lamp {
+  width: var(--light-size);
+  height: var(--light-size);
+  border-radius: 50%;
+  background: var(--light-color);
+  opacity: 0.24;
+  transition: opacity var(--light-fade-duration) linear;
+}
+
+.lit {
+  opacity: 1;
+}
+
+.lightsLabel {
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.wipe {
+  position: fixed;
+  z-index: 100;
+  width: var(--wipe-diameter);
+  height: var(--wipe-diameter);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  transform-origin: center;
+  animation: wipe-grow var(--wipe-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  pointer-events: none;
+  will-change: transform;
+}
+
+@keyframes wipe-grow {
+  to {
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@media (max-width: 360px) {
+  .switch {
+    gap: 0;
+    padding: 1px;
+  }
+
+  .option {
+    gap: 0.08rem;
+    padding-inline: 0.125rem;
+    font-size: 0.48rem;
+  }
+
+  .icon {
+    width: 0.55rem;
+    height: 0.55rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lamp {
+    transition: none;
+  }
+
+  .wipe {
+    animation: none;
+  }
+}

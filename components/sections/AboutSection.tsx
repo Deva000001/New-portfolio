@@ -43,7 +43,7 @@ export function AboutSection() {
               className="h-auto w-full mix-blend-multiply"
               style={{
                 filter:
-                  'drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 12px 18px rgba(0,0,0,0.18))',
+                  'drop-shadow(2px 0 0 var(--sticker-outline)) drop-shadow(-2px 0 0 var(--sticker-outline)) drop-shadow(0 2px 0 var(--sticker-outline)) drop-shadow(0 -2px 0 var(--sticker-outline)) drop-shadow(0 12px 18px var(--sticker-shadow))',
               }}
             />
           </motion.div>

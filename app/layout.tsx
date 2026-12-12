@@ -10,6 +10,7 @@ import { TeamRadio } from '@/components/TeamRadio';
 import { ZipIntro } from '@/components/ZipIntro';
 import { siteConfig } from '@/content/site';
 import { resumePdfExists } from '@/lib/resume.server';
+import { THEME_DEFAULT, THEME_PALETTES, THEME_STORAGE_KEY } from '@/lib/theme';
 import './globals.css';
 
 const bricolage = Bricolage_Grotesque({
@@ -67,21 +68,25 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#EDEAE2' },
-    { media: '(prefers-color-scheme: dark)', color: '#0B0B0C' },
-  ],
+  themeColor: THEME_PALETTES[THEME_DEFAULT].background,
+  colorScheme: THEME_PALETTES[THEME_DEFAULT].colorScheme,
 };
 
 const themeInitScript = `
 (function() {
+  var theme = ${JSON.stringify(THEME_DEFAULT)};
+  var palettes = ${JSON.stringify(THEME_PALETTES)};
   try {
-    var stored = localStorage.getItem('dev-route-theme');
-    var theme = (stored === 'light' || stored === 'dark')
-      ? stored
-      : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    document.documentElement.setAttribute('data-theme', theme);
+    var stored = localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});
+    if (stored === 'light' || stored === 'dark') theme = stored;
   } catch (e) {}
+  document.documentElement.setAttribute('data-theme', theme);
+  document.documentElement.style.colorScheme = palettes[theme].colorScheme;
+  document.querySelectorAll('meta[name="theme-color"]').forEach(function(meta) {
+    meta.setAttribute('content', palettes[theme].background);
+  });
+  var schemeMeta = document.querySelector('meta[name="color-scheme"]');
+  if (schemeMeta) schemeMeta.setAttribute('content', palettes[theme].colorScheme);
 })();
 `;
 
@@ -115,6 +120,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
+      data-theme={THEME_DEFAULT}
       suppressHydrationWarning
       className={`${bricolage.variable} ${instrumentSerif.variable} ${geist.variable} ${jetbrainsMono.variable}`}
     >

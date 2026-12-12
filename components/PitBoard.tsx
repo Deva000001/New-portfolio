@@ -15,7 +15,6 @@ const TRIGGER_MIN_HEIGHT_PX = 48;
 const ROUTE_ROW_MIN_HEIGHT_PX = 64;
 const PANEL_ENTER_OFFSET_PX = 16;
 const OPEN_DURATION_MS = 220;
-const SCRIM_COLOR = 'rgb(11 11 12 / 48%)';
 const MOTION_EASE = [0.22, 1, 0.36, 1] as const;
 const DIALOG_ID = 'pit-board-dialog';
 
@@ -53,7 +52,7 @@ const BOARD_STYLE: PitBoardStyle = {
   '--pit-panel-padding': `${PANEL_PADDING_PX}px`,
   '--pit-trigger-height': `${TRIGGER_MIN_HEIGHT_PX}px`,
   '--pit-route-row-height': `${ROUTE_ROW_MIN_HEIGHT_PX}px`,
-  '--pit-scrim': SCRIM_COLOR,
+  '--pit-scrim': 'var(--scrim)',
   '--pit-background': THEME_COLORS.background,
   '--pit-surface': THEME_COLORS.surface,
   '--pit-ink': THEME_COLORS.ink,
