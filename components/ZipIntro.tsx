@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { MouseEvent } from 'react';
 import styles from './ZipIntro.module.css';
 
 const SESSION_KEY = 'dev-zip-intro-seen';
@@ -10,19 +11,13 @@ const DRIVE_DURATION_MS = 2500;
 const TOTAL_DURATION_MS = PAUSE_DURATION_MS + DRIVE_DURATION_MS;
 const SKIP_FADE_DURATION_MS = 200;
 const ENABLE_SOUND = true;
-const SOUND_VOLUME = 0.06;
-const FREQ_START = 70;
-const FREQ_END = 900;
+const SOUND_FILE = '/sounds/engine.mp3';
+const GATE_TIMEOUT_MS = 4000;
+const SOUND_VOLUME = 0.8;
+const SOUND_START_OFFSET_S = 0;
+const SOUND_DELAY_MS = 0;
 const SOUND_FADE_OUT_MS = 200;
 const SOUND_END_FADE_OUT_MS = 100;
-const SOUND_ATTACK_MS = 60;
-const MILLISECONDS_PER_SECOND = 1000;
-const SOUND_AUTOMATION_SECONDS = 0.035;
-const SOUND_SECONDARY_GAIN = 0.12;
-const SOUND_DETUNE_CENTS = 7;
-const FILTER_START_HZ = 420;
-const FILTER_END_HZ = 1800;
-const FILTER_RESONANCE = 0.7;
 const ALPHA_MIN = (10 * Math.PI) / 180;
 const ALPHA_MAX = (100 * Math.PI) / 180;
 const MARGIN = 120;
@@ -51,17 +46,6 @@ const CAR_HELMET = '#F5F0E7';
 
 type Point = { x: number; y: number };
 type Polygon = Point[];
-type EngineSound = {
-  context: AudioContext;
-  oscillators: [OscillatorNode, OscillatorNode];
-  secondaryGain: GainNode;
-  filter: BiquadFilterNode;
-  outputGain: GainNode;
-  stopping: boolean;
-  closed: boolean;
-  endedOscillators: number;
-  startedAt: number;
-};
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
@@ -427,8 +411,32 @@ function drawZipFrame(
 
 export function ZipIntro() {
   const [mounted, setMounted] = useState(true);
+  const [gateVisible, setGateVisible] = useState(ENABLE_SOUND);
+  const [muted, setMuted] = useState(false);
+  const [soundControlAvailable, setSoundControlAvailable] = useState(ENABLE_SOUND);
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const soundRef = useRef<HTMLAudioElement | null>(null);
+  const mutedRef = useRef(false);
+  const soundControlAvailableRef = useRef(ENABLE_SOUND);
+  const startIntroRef = useRef<((playSound: boolean) => void) | null>(null);
+  const skipIntroRef = useRef<(() => void) | null>(null);
+  const toggleMuteRef = useRef<(() => void) | null>(null);
+
+  const handleStartClick = (event: MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+    startIntroRef.current?.(true);
+  };
+
+  const handleSkipClick = (event: MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+    skipIntroRef.current?.();
+  };
+
+  const handleMuteClick = (event: MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+    toggleMuteRef.current?.();
+  };
 
   useEffect(() => {
     const root = rootRef.current;
@@ -461,168 +469,156 @@ export function ZipIntro() {
     document.body.style.overflow = 'hidden';
 
     let frameId = 0;
+    let soundFadeFrameId = 0;
     let skipTimer = 0;
+    let gateTimer = 0;
+    let finishTimer = 0;
+    let soundDelayTimer = 0;
     let startTime = 0;
     let sessionMarked = false;
+    let animationStarted = false;
     let disposed = false;
     let fading = false;
-    let soundAttempted = false;
-    let preserveSoundFade = false;
-    let audioGestureListenersAttached = false;
-    let sound: EngineSound | null = null;
+    let soundAvailable = ENABLE_SOUND;
+    let soundStarted = false;
+    let soundFading = false;
+    let soundFadeStart = 0;
+    let soundFadeDuration = 0;
+    let soundFadeStartVolume = 0;
+    let soundMetadataHandler: (() => void) | null = null;
 
-    const removeAudioGestureListeners = () => {
-      if (!audioGestureListenersAttached) return;
-      window.removeEventListener('pointerdown', handleAudioGesture);
-      window.removeEventListener('keydown', handleAudioGesture);
-      audioGestureListenersAttached = false;
+    const markSoundUnavailable = () => {
+      soundAvailable = false;
+      soundControlAvailableRef.current = false;
+      setSoundControlAvailable(false);
     };
 
-    const closeSoundContext = () => {
-      if (!sound || sound.closed) return;
-      const engine = sound;
-      engine.closed = true;
-      engine.stopping = true;
-      preserveSoundFade = false;
-      removeAudioGestureListeners();
-      engine.context.onstatechange = null;
-      engine.oscillators.forEach((oscillator) => {
-        oscillator.onended = null;
-        oscillator.disconnect();
-      });
-      engine.secondaryGain.disconnect();
-      engine.filter.disconnect();
-      engine.outputGain.disconnect();
-      if (engine.context.state !== 'closed') {
-        void engine.context.close().catch(() => {});
-      }
+    const handleSoundError = () => {
+      if (!disposed) markSoundUnavailable();
     };
 
-    const handleAudioGesture = () => {
-      if (!sound || sound.closed || sound.stopping) {
-        removeAudioGestureListeners();
-        return;
-      }
-      if (sound.context.state === 'running') {
-        removeAudioGestureListeners();
-        return;
-      }
-      if (sound.context.state !== 'suspended') return;
+    const audio = ENABLE_SOUND ? new Audio(SOUND_FILE) : null;
+    if (audio) {
+      audio.preload = 'auto';
+      audio.volume = SOUND_VOLUME;
+      audio.addEventListener('error', handleSoundError);
+      soundRef.current = audio;
+      audio.load();
+    }
 
-      void sound.context
-        .resume()
-        .then(() => {
-          if (sound?.context.state === 'running') removeAudioGestureListeners();
-        })
-        .catch(() => {
-          // Autoplay restrictions can keep audio silent until a user gesture.
-        });
+    const releaseSound = () => {
+      const sound = soundRef.current;
+      soundRef.current = null;
+      cancelAnimationFrame(soundFadeFrameId);
+      window.clearTimeout(soundDelayTimer);
+      if (!sound) return;
+      sound.removeEventListener('error', handleSoundError);
+      if (soundMetadataHandler) {
+        sound.removeEventListener('loadedmetadata', soundMetadataHandler);
+        soundMetadataHandler = null;
+      }
+      sound.pause();
+      sound.volume = 0;
+      sound.removeAttribute('src');
+      sound.load();
     };
 
     const startSound = () => {
-      if (!ENABLE_SOUND || soundAttempted) return;
-      soundAttempted = true;
-      if (typeof window.AudioContext === 'undefined') return;
+      const sound = soundRef.current;
+      if (!ENABLE_SOUND || !sound || !soundAvailable || sound.error || soundStarted) return;
+      soundStarted = true;
+      sound.muted = mutedRef.current;
+      sound.volume = SOUND_DELAY_MS > 0 ? 0 : SOUND_VOLUME;
+      try {
+        sound.currentTime = SOUND_START_OFFSET_S;
+      } catch {
+        soundMetadataHandler = () => {
+          soundMetadataHandler = null;
+          if (disposed) return;
+          try {
+            sound.currentTime = SOUND_START_OFFSET_S;
+          } catch {
+            markSoundUnavailable();
+          }
+        };
+        sound.addEventListener(
+          'loadedmetadata',
+          soundMetadataHandler,
+          { once: true }
+        );
+      }
 
-      const audioContext = new window.AudioContext();
-      const primaryOscillator = audioContext.createOscillator();
-      const secondaryOscillator = audioContext.createOscillator();
-      const secondaryGain = audioContext.createGain();
-      const filter = audioContext.createBiquadFilter();
-      const outputGain = audioContext.createGain();
-      const startedAt = audioContext.currentTime;
+      try {
+        void sound.play().catch(() => {
+          if (!disposed) markSoundUnavailable();
+        });
+      } catch {
+        markSoundUnavailable();
+      }
 
-      primaryOscillator.type = 'sawtooth';
-      secondaryOscillator.type = 'square';
-      primaryOscillator.frequency.setValueAtTime(FREQ_START, startedAt);
-      secondaryOscillator.frequency.setValueAtTime(FREQ_START, startedAt);
-      secondaryOscillator.detune.setValueAtTime(SOUND_DETUNE_CENTS, startedAt);
-      secondaryGain.gain.setValueAtTime(SOUND_SECONDARY_GAIN, startedAt);
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(FILTER_START_HZ, startedAt);
-      filter.Q.setValueAtTime(FILTER_RESONANCE, startedAt);
-      outputGain.gain.setValueAtTime(0, startedAt);
-      outputGain.gain.linearRampToValueAtTime(
-        SOUND_VOLUME,
-        startedAt + SOUND_ATTACK_MS / MILLISECONDS_PER_SECOND
-      );
-
-      primaryOscillator.connect(filter);
-      secondaryOscillator.connect(secondaryGain);
-      secondaryGain.connect(filter);
-      filter.connect(outputGain);
-      outputGain.connect(audioContext.destination);
-
-      sound = {
-        context: audioContext,
-        oscillators: [primaryOscillator, secondaryOscillator],
-        secondaryGain,
-        filter,
-        outputGain,
-        stopping: false,
-        closed: false,
-        endedOscillators: 0,
-        startedAt,
-      };
-
-      const engine = sound;
-      const handleOscillatorEnded = () => {
-        engine.endedOscillators += 1;
-        if (engine.endedOscillators === engine.oscillators.length) closeSoundContext();
-      };
-      engine.oscillators.forEach((oscillator) => {
-        oscillator.onended = handleOscillatorEnded;
-      });
-      audioContext.onstatechange = () => {
-        if (engine.stopping && audioContext.state !== 'running') closeSoundContext();
-      };
-      engine.oscillators.forEach((oscillator) => oscillator.start());
-
-      if (audioContext.state === 'suspended') {
-        window.addEventListener('pointerdown', handleAudioGesture);
-        window.addEventListener('keydown', handleAudioGesture);
-        audioGestureListenersAttached = true;
+      if (SOUND_DELAY_MS > 0) {
+        soundDelayTimer = window.setTimeout(() => {
+          if (disposed || !soundAvailable) return;
+          try {
+            sound.currentTime = SOUND_START_OFFSET_S;
+          } catch {
+            if (!soundMetadataHandler) {
+              soundMetadataHandler = () => {
+                soundMetadataHandler = null;
+                if (!disposed && soundAvailable) {
+                  try {
+                    sound.currentTime = SOUND_START_OFFSET_S;
+                  } catch {
+                    markSoundUnavailable();
+                  }
+                }
+              };
+              sound.addEventListener('loadedmetadata', soundMetadataHandler, { once: true });
+            }
+          }
+          sound.volume = SOUND_VOLUME;
+        }, SOUND_DELAY_MS);
       }
     };
 
-    const updateSound = (progress: number) => {
-      if (!sound || sound.closed || sound.stopping) return;
-      const time = sound.context.currentTime;
-      const frequency = FREQ_START + (FREQ_END - FREQ_START) * progress;
-      const filterFrequency = FILTER_START_HZ + (FILTER_END_HZ - FILTER_START_HZ) * progress;
-      sound.oscillators.forEach((oscillator) => {
-        oscillator.frequency.setTargetAtTime(frequency, time, SOUND_AUTOMATION_SECONDS);
-      });
-      sound.filter.frequency.setTargetAtTime(
-        filterFrequency,
-        time,
-        SOUND_AUTOMATION_SECONDS
-      );
-    };
-
-    const stopSound = (fadeDurationMs: number) => {
-      if (!sound || sound.closed || sound.stopping) return;
-      const engine = sound;
-      engine.stopping = true;
-      removeAudioGestureListeners();
-
-      if (engine.context.state !== 'running') {
-        closeSoundContext();
-        return;
+    const stopSound = (fadeDurationMs: number, rewindAfterFade = false) => {
+      const sound = soundRef.current;
+      window.clearTimeout(soundDelayTimer);
+      if (!sound || sound.paused || sound.ended || fadeDurationMs <= 0) {
+        sound?.pause();
+        if (sound && rewindAfterFade) sound.currentTime = 0;
+        return false;
       }
 
-      const now = engine.context.currentTime;
-      const attackProgress = clamp(
-        (now - engine.startedAt) / (SOUND_ATTACK_MS / MILLISECONDS_PER_SECOND),
-        0,
-        1
-      );
-      const fadeEnd = now + fadeDurationMs / MILLISECONDS_PER_SECOND;
-      engine.outputGain.gain.cancelScheduledValues(now);
-      engine.outputGain.gain.setValueAtTime(SOUND_VOLUME * attackProgress, now);
-      engine.outputGain.gain.linearRampToValueAtTime(0, fadeEnd);
-      engine.oscillators.forEach((oscillator) => oscillator.stop(fadeEnd));
-      preserveSoundFade = true;
+      soundFading = true;
+      soundFadeStart = performance.now();
+      soundFadeDuration = fadeDurationMs;
+      soundFadeStartVolume = sound.volume;
+      const fade = (timestamp: number) => {
+        if (disposed || !soundFading || soundRef.current !== sound) return;
+        const progress = clamp((timestamp - soundFadeStart) / soundFadeDuration, 0, 1);
+        sound.volume = soundFadeStartVolume * (1 - progress);
+        if (progress === 1) {
+          sound.pause();
+          sound.volume = SOUND_VOLUME;
+          if (rewindAfterFade) sound.currentTime = 0;
+          soundFading = false;
+          return;
+        }
+        soundFadeFrameId = requestAnimationFrame(fade);
+      };
+      soundFadeFrameId = requestAnimationFrame(fade);
+      return true;
+    };
+
+    const markSessionSeen = () => {
+      if (sessionMarked) return;
+      try {
+        window.sessionStorage.setItem(SESSION_KEY, '1');
+      } catch (error) {
+        console.error('Unable to save the ZipIntro session flag.', error);
+      }
+      sessionMarked = true;
     };
 
     const resizeCanvas = () => {
@@ -631,6 +627,7 @@ export function ZipIntro() {
       canvas.width = Math.round(bounds.width * pixelRatio);
       canvas.height = Math.round(bounds.height * pixelRatio);
       context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      if (!animationStarted) drawZipFrame(context, bounds.width, bounds.height, 0, 0);
     };
 
     const removeIntro = () => {
@@ -638,10 +635,15 @@ export function ZipIntro() {
       disposed = true;
       cancelAnimationFrame(frameId);
       window.clearTimeout(skipTimer);
+      window.clearTimeout(gateTimer);
+      window.clearTimeout(finishTimer);
       window.removeEventListener('resize', resizeCanvas);
       window.removeEventListener('keydown', handleKeyDown);
       root.removeEventListener('pointerdown', handlePointerDown);
-      removeAudioGestureListeners();
+      releaseSound();
+      startIntroRef.current = null;
+      skipIntroRef.current = null;
+      toggleMuteRef.current = null;
       document.body.style.overflow = originalOverflow;
       html.dataset.zipIntro = 'skip';
       setMounted(false);
@@ -649,7 +651,10 @@ export function ZipIntro() {
 
     const skipIntro = () => {
       if (disposed || fading) return;
+      if (!animationStarted) markSessionSeen();
       fading = true;
+      window.clearTimeout(gateTimer);
+      window.clearTimeout(finishTimer);
       stopSound(SOUND_FADE_OUT_MS);
       cancelAnimationFrame(frameId);
       root.style.transition = `opacity ${SKIP_FADE_DURATION_MS}ms ease-out`;
@@ -658,58 +663,115 @@ export function ZipIntro() {
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' || event.key === ' ' || event.key === 'Enter') {
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (event.key === 'Escape') {
         event.preventDefault();
         skipIntro();
+        return;
       }
+
+      if (
+        ENABLE_SOUND &&
+        soundControlAvailableRef.current &&
+        event.key.toLowerCase() === 'm' &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !target?.closest('input, textarea, select, [contenteditable="true"]')
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+        toggleMuteRef.current?.();
+        return;
+      }
+
+      if (event.key !== ' ' && event.key !== 'Enter') return;
+      if (target?.closest('button')) return;
+      event.preventDefault();
+      skipIntro();
     };
 
-    const handlePointerDown = () => skipIntro();
+    const toggleMute = () => {
+      const nextMuted = !mutedRef.current;
+      mutedRef.current = nextMuted;
+      setMuted(nextMuted);
+
+      const sound = soundRef.current;
+      if (sound) sound.muted = nextMuted;
+    };
+
+    const startAnimation = (playSound: boolean) => {
+      if (disposed || fading || animationStarted) return;
+      animationStarted = true;
+      window.clearTimeout(gateTimer);
+      markSessionSeen();
+      root.removeAttribute('data-gate');
+      setGateVisible(false);
+      soundControlAvailableRef.current = playSound && soundAvailable;
+      setSoundControlAvailable(playSound && soundAvailable);
+      if (playSound) startSound();
+      frameId = requestAnimationFrame(renderFrame);
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest('button')) return;
+      skipIntro();
+    };
 
     const renderFrame = (timestamp: number) => {
-      if (disposed || fading) return;
+      if (disposed || fading || !animationStarted) return;
       if (startTime === 0) startTime = timestamp;
-      if (!sessionMarked) {
-        try {
-          window.sessionStorage.setItem(SESSION_KEY, '1');
-        } catch (error) {
-          console.error('Unable to save the intro session flag.', error);
-        }
-        sessionMarked = true;
-      }
       const elapsed = timestamp - startTime;
       const timedProgress = clamp((elapsed - PAUSE_DURATION_MS) / DRIVE_DURATION_MS, 0, 1);
-      const easedProgress = easeDriveProgress(timedProgress);
-      startSound();
-      updateSound(easedProgress);
       const bounds = canvas.getBoundingClientRect();
       drawZipFrame(context, bounds.width, bounds.height, timedProgress, elapsed);
       root.style.backgroundColor = 'transparent';
 
       if (elapsed >= TOTAL_DURATION_MS) {
-        stopSound(SOUND_END_FADE_OUT_MS);
-        removeIntro();
+        const shouldWaitForSoundFade = stopSound(SOUND_END_FADE_OUT_MS, true);
+        if (shouldWaitForSoundFade) {
+          finishTimer = window.setTimeout(removeIntro, SOUND_END_FADE_OUT_MS);
+        } else {
+          removeIntro();
+        }
         return;
       }
 
       frameId = requestAnimationFrame(renderFrame);
     };
 
+    const hasBeenActivated = navigator.userActivation?.hasBeenActive === true;
+    const shouldStartImmediately = !ENABLE_SOUND || hasBeenActivated;
+    soundControlAvailableRef.current = ENABLE_SOUND;
+    startIntroRef.current = startAnimation;
+    skipIntroRef.current = skipIntro;
+    toggleMuteRef.current = toggleMute;
+
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
     window.addEventListener('keydown', handleKeyDown);
     root.addEventListener('pointerdown', handlePointerDown);
-    frameId = requestAnimationFrame(renderFrame);
+    if (shouldStartImmediately) {
+      root.dataset.gate = 'hidden';
+      frameId = requestAnimationFrame(() => startAnimation(ENABLE_SOUND && hasBeenActivated));
+    } else {
+      gateTimer = window.setTimeout(() => startAnimation(false), GATE_TIMEOUT_MS);
+    }
 
     return () => {
       disposed = true;
       cancelAnimationFrame(frameId);
       window.clearTimeout(skipTimer);
+      window.clearTimeout(gateTimer);
+      window.clearTimeout(finishTimer);
       window.removeEventListener('resize', resizeCanvas);
       window.removeEventListener('keydown', handleKeyDown);
       root.removeEventListener('pointerdown', handlePointerDown);
-      removeAudioGestureListeners();
-      if (!preserveSoundFade) closeSoundContext();
+      releaseSound();
+      startIntroRef.current = null;
+      skipIntroRef.current = null;
+      toggleMuteRef.current = null;
       document.body.style.overflow = originalOverflow;
     };
   }, []);
@@ -717,9 +779,40 @@ export function ZipIntro() {
   if (!mounted) return null;
 
   return (
-    <div ref={rootRef} className={styles.root} aria-hidden="true">
-      <canvas ref={canvasRef} className={styles.canvas} />
-      <span className={styles.skip}>SKIP</span>
+    <div ref={rootRef} className={styles.root}>
+      <canvas ref={canvasRef} className={styles.canvas} aria-hidden="true" />
+      {gateVisible ? (
+        <div className={styles.gate}>
+          <button
+            type="button"
+            className={styles.startButton}
+            aria-describedby="zip-intro-sound-hint"
+            onClick={handleStartClick}
+          >
+            START ENGINE
+          </button>
+          <span id="zip-intro-sound-hint" className={styles.gateHint}>
+            {muted || !soundControlAvailable ? 'SOUND OFF' : 'SOUND ON'}
+          </span>
+        </div>
+      ) : null}
+      <div className={styles.controls}>
+        {soundControlAvailable ? (
+          <button
+            type="button"
+            className={styles.controlButton}
+            aria-label={muted ? 'Turn engine sound on' : 'Turn engine sound off'}
+            aria-pressed={!muted}
+            aria-keyshortcuts="M"
+            onClick={handleMuteClick}
+          >
+            SOUND {muted ? 'OFF' : 'ON'}
+          </button>
+        ) : null}
+        <button type="button" className={`${styles.controlButton} ${styles.skip}`} onClick={handleSkipClick}>
+          SKIP
+        </button>
+      </div>
     </div>
   );
 }
