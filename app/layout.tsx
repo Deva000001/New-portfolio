@@ -6,6 +6,7 @@ import { Cursor } from '@/components/Cursor';
 import { Footer } from '@/components/Footer';
 import { Nav } from '@/components/Nav';
 import { Providers } from '@/components/Providers';
+import { TeamRadio } from '@/components/TeamRadio';
 import { ZipIntro } from '@/components/ZipIntro';
 import { siteConfig } from '@/content/site';
 import { resumePdfExists } from '@/lib/resume.server';
@@ -137,6 +138,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <main id="main-content">{children}</main>
           <Footer />
           <ComicFinale />
+          <TeamRadio />
         </Providers>
       </body>
     </html>

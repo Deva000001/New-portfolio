@@ -62,6 +62,7 @@
   padding: var(--pit-edge-gutter);
   background: var(--pit-scrim);
   overscroll-behavior: contain;
+  cursor: auto;
 }
 
 .panel {
@@ -74,6 +75,17 @@
   color: var(--pit-ink);
   box-shadow: 0 18px 60px rgb(0 0 0 / 24%);
   overscroll-behavior: contain;
+  cursor: auto;
+}
+
+.backdrop button,
+.backdrop a {
+  cursor: pointer;
+}
+
+:global(html.has-custom-cursor) .backdrop button,
+:global(html.has-custom-cursor) .backdrop a {
+  cursor: pointer;
 }
 
 .panelHeader {

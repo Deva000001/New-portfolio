@@ -101,6 +101,7 @@
 html {
   background-color: var(--bg);
   color: var(--ink);
+  overflow-x: clip;
   scroll-behavior: smooth;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;

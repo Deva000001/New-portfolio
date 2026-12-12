@@ -1,0 +1,388 @@
+.host {
+  position: relative;
+}
+
+.launcher {
+  position: fixed;
+  z-index: 31;
+  right: max(0.5rem, env(safe-area-inset-right));
+  bottom: var(--radio-launcher-bottom);
+  display: inline-flex;
+  min-height: var(--radio-trigger-height);
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--radio-orange);
+  background: var(--radio-black);
+  padding: 0 0.35rem;
+  color: var(--radio-beige);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  box-shadow: 0 5px 20px var(--radio-shadow);
+}
+
+:global(html.has-custom-cursor) .launcher {
+  cursor: pointer;
+}
+
+.launcher[hidden] {
+  display: none;
+}
+
+.launcher:hover {
+  background: var(--radio-orange);
+  color: var(--radio-black);
+}
+
+.liveDot,
+.onAirDot {
+  position: relative;
+  width: 0.48rem;
+  height: 0.48rem;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--radio-orange);
+}
+
+.liveDot::after {
+  position: absolute;
+  inset: -2px;
+  border: 1px solid var(--radio-orange);
+  border-radius: inherit;
+  content: '';
+  animation: radio-pulse var(--radio-dot-duration) ease-out infinite;
+}
+
+.launcher:hover .liveDot,
+.launcher:hover .liveDot::after {
+  background: var(--radio-black);
+  border-color: var(--radio-black);
+}
+
+.panel {
+  position: fixed;
+  z-index: 70;
+  right: var(--radio-edge-gutter);
+  bottom: calc(var(--radio-trigger-height) + var(--radio-panel-gap) + var(--radio-launcher-bottom));
+  display: flex;
+  width: min(var(--radio-panel-width), calc(100vw - var(--radio-edge-gutter) * 2));
+  max-height: min(
+    var(--radio-panel-max-height),
+    calc(100dvh - 10rem - env(safe-area-inset-bottom))
+  );
+  flex-direction: column;
+  overflow: auto;
+  border: 1px solid var(--radio-orange);
+  background: var(--radio-black);
+  padding: 1rem;
+  color: var(--radio-beige);
+  box-shadow: 0 16px 48px var(--radio-panel-shadow);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(0.65rem) scale(0.985);
+  transform-origin: bottom right;
+  transition:
+    transform var(--radio-motion-duration) cubic-bezier(0.22, 1, 0.36, 1),
+    opacity var(--radio-motion-duration) ease,
+    visibility 0s linear var(--radio-motion-duration);
+  visibility: hidden;
+  overscroll-behavior: contain;
+  cursor: auto;
+}
+
+.panelOpen {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+  transition:
+    transform var(--radio-motion-duration) cubic-bezier(0.22, 1, 0.36, 1),
+    opacity var(--radio-motion-duration) ease,
+    visibility 0s;
+  visibility: visible;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--radio-border);
+  padding-bottom: 0.75rem;
+}
+
+.headerTitle {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.headerActions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.channel,
+.onAir,
+.transmissionMeta,
+.quickReplies {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.59rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.channel {
+  color: var(--radio-beige);
+}
+
+.onAir {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--radio-orange);
+  white-space: nowrap;
+}
+
+.onAirDot {
+  width: 0.36rem;
+  height: 0.36rem;
+}
+
+.closeButton {
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--radio-border);
+  background: transparent;
+  color: var(--radio-beige);
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.voiceButton {
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--radio-border);
+  background: transparent;
+  padding: 0 0.5rem;
+  color: var(--radio-orange);
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+:global(html.has-custom-cursor) .panel button {
+  cursor: pointer;
+}
+
+:global(html.has-custom-cursor) .panel .replyButton:disabled {
+  cursor: pointer;
+}
+
+.closeButton:hover {
+  border-color: var(--radio-orange);
+  color: var(--radio-orange);
+}
+
+.transmissionMeta {
+  display: flex;
+  min-height: 2rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--radio-muted);
+}
+
+.engineerLabel {
+  color: var(--radio-orange);
+}
+
+.sectorChange {
+  color: var(--radio-beige);
+}
+
+.messageArea {
+  position: relative;
+  display: flex;
+  min-height: 8.5rem;
+  flex-direction: column;
+  justify-content: center;
+  border-block: 1px solid var(--radio-divider);
+  padding: 1rem 0 2.25rem;
+}
+
+.messageText {
+  color: var(--radio-beige);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.messageText p {
+  min-height: 2.8rem;
+  margin: 0;
+}
+
+.crackle {
+  position: absolute;
+  top: 0.75rem;
+  right: 0;
+  color: var(--radio-muted);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  animation: crackle var(--radio-crackle-duration) steps(2, end) 3;
+}
+
+.waveform {
+  position: absolute;
+  right: 0;
+  bottom: 0.65rem;
+  left: 0;
+  display: flex;
+  height: 1.1rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+}
+
+.waveBar {
+  width: 2px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--radio-orange);
+  transform: scaleY(0.22);
+  transform-origin: center;
+}
+
+.waveform[data-active='true'] .waveBar {
+  animation: radio-wave var(--radio-wave-duration) ease-in-out infinite alternate;
+}
+
+.quickReplies {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding-top: 0.85rem;
+}
+
+.replyButton {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--radio-border);
+  background: var(--radio-surface);
+  padding: 0.45rem 0.35rem;
+  color: var(--radio-beige);
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+}
+
+.replyButton:hover:not(:disabled) {
+  border-color: var(--radio-orange);
+  background: var(--radio-orange);
+  color: var(--radio-black);
+}
+
+.replyButton:disabled {
+  cursor: pointer;
+  opacity: 0.52;
+}
+
+.nextReply {
+  grid-column: 1 / -1;
+}
+
+.launcher:focus-visible,
+.closeButton:focus-visible,
+.voiceButton:focus-visible,
+.replyButton:focus-visible {
+  outline: 2px solid var(--radio-beige);
+  outline-offset: 3px;
+}
+
+@keyframes radio-pulse {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.85);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+@keyframes crackle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.24;
+  }
+}
+
+@keyframes radio-wave {
+  from {
+    transform: scaleY(0.22);
+  }
+
+  to {
+    transform: scaleY(var(--wave-height));
+  }
+}
+
+@media (max-width: 480px) {
+  .panel {
+    right: var(--radio-edge-gutter);
+    left: var(--radio-edge-gutter);
+    bottom: calc(
+      var(--radio-trigger-height) + var(--radio-panel-gap) + var(--radio-launcher-bottom)
+    );
+    width: auto;
+    padding: 0.85rem;
+  }
+
+  .messageArea {
+    min-height: 7.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liveDot::after,
+  .crackle,
+  .waveform[data-active='true'] .waveBar {
+    animation: none;
+  }
+
+  .waveBar {
+    transform: scaleY(0.55);
+  }
+}
