@@ -4,8 +4,8 @@ import type { ReactNode } from 'react';
 import { Cursor } from '@/components/Cursor';
 import { Footer } from '@/components/Footer';
 import { Nav } from '@/components/Nav';
-import { Preloader } from '@/components/Preloader';
 import { Providers } from '@/components/Providers';
+import { ZipIntro } from '@/components/ZipIntro';
 import { siteConfig } from '@/content/site';
 import { resumePdfExists } from '@/lib/resume.server';
 import './globals.css';
@@ -83,6 +83,18 @@ const themeInitScript = `
 })();
 `;
 
+const zipIntroInitScript = `
+(function() {
+  try {
+    var skip = sessionStorage.getItem('dev-zip-intro-seen') === '1'
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.documentElement.setAttribute('data-zip-intro', skip ? 'skip' : 'play');
+  } catch (e) {
+    document.documentElement.setAttribute('data-zip-intro', 'skip');
+  }
+})();
+`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   const resumeExists = resumePdfExists();
 
@@ -106,6 +118,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: zipIntroInitScript }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
@@ -116,7 +129,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         <Providers>
-          <Preloader />
+          <ZipIntro />
           <Cursor />
           <div className="grain-overlay" aria-hidden="true" />
           <Nav showResumeLink={resumeExists} />
