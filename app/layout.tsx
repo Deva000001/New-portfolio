@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, Geist, Instrument_Serif, JetBrains_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { ComicFinale } from '@/components/ComicFinale';
 import { Cursor } from '@/components/Cursor';
 import { Footer } from '@/components/Footer';
 import { Nav } from '@/components/Nav';
@@ -135,6 +136,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Nav showResumeLink={resumeExists} />
           <main id="main-content">{children}</main>
           <Footer />
+          <ComicFinale />
         </Providers>
       </body>
     </html>
