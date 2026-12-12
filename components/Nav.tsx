@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { MobileMenu, type NavItem } from '@/components/MobileMenu';
+import { PitBoard } from '@/components/PitBoard';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
 interface NavProps {
@@ -104,6 +105,7 @@ export function Nav({ showResumeLink }: NavProps) {
           </nav>
 
           <div className="flex items-center gap-2">
+            <PitBoard resumeExists={showResumeLink} />
             <ThemeToggle />
             <button
               type="button"
