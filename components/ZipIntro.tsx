@@ -9,6 +9,20 @@ const PAUSE_DURATION_MS = 300;
 const DRIVE_DURATION_MS = 2500;
 const TOTAL_DURATION_MS = PAUSE_DURATION_MS + DRIVE_DURATION_MS;
 const SKIP_FADE_DURATION_MS = 200;
+const ENABLE_SOUND = true;
+const SOUND_VOLUME = 0.06;
+const FREQ_START = 70;
+const FREQ_END = 900;
+const SOUND_FADE_OUT_MS = 200;
+const SOUND_END_FADE_OUT_MS = 100;
+const SOUND_ATTACK_MS = 60;
+const MILLISECONDS_PER_SECOND = 1000;
+const SOUND_AUTOMATION_SECONDS = 0.035;
+const SOUND_SECONDARY_GAIN = 0.12;
+const SOUND_DETUNE_CENTS = 7;
+const FILTER_START_HZ = 420;
+const FILTER_END_HZ = 1800;
+const FILTER_RESONANCE = 0.7;
 const ALPHA_MIN = (10 * Math.PI) / 180;
 const ALPHA_MAX = (100 * Math.PI) / 180;
 const MARGIN = 120;
@@ -37,9 +51,24 @@ const CAR_HELMET = '#F5F0E7';
 
 type Point = { x: number; y: number };
 type Polygon = Point[];
+type EngineSound = {
+  context: AudioContext;
+  oscillators: [OscillatorNode, OscillatorNode];
+  secondaryGain: GainNode;
+  filter: BiquadFilterNode;
+  outputGain: GainNode;
+  stopping: boolean;
+  closed: boolean;
+  endedOscillators: number;
+  startedAt: number;
+};
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
+}
+
+function easeDriveProgress(progress: number) {
+  return progress * progress * (1.6 - 0.6 * progress);
 }
 
 function dot(a: Point, b: Point) {
@@ -346,7 +375,7 @@ function drawZipFrame(
     dot(candidateNormal, towardUpperLeft) < 0 ? scale(candidateNormal, -1) : candidateNormal;
   const backward = scale(direction, -1);
   const turnSign = Math.sign(cross(backward, normal)) || 1;
-  const easedProgress = progress * progress * (1.6 - 0.6 * progress);
+  const easedProgress = easeDriveProgress(progress);
   const travelDistance = seamLength + MARGIN;
   const sliderDistance = easedProgress * travelDistance - START_OUTSIDE_PX;
   const slider = add(start, scale(direction, sliderDistance));
@@ -437,6 +466,164 @@ export function ZipIntro() {
     let sessionMarked = false;
     let disposed = false;
     let fading = false;
+    let soundAttempted = false;
+    let preserveSoundFade = false;
+    let audioGestureListenersAttached = false;
+    let sound: EngineSound | null = null;
+
+    const removeAudioGestureListeners = () => {
+      if (!audioGestureListenersAttached) return;
+      window.removeEventListener('pointerdown', handleAudioGesture);
+      window.removeEventListener('keydown', handleAudioGesture);
+      audioGestureListenersAttached = false;
+    };
+
+    const closeSoundContext = () => {
+      if (!sound || sound.closed) return;
+      const engine = sound;
+      engine.closed = true;
+      engine.stopping = true;
+      preserveSoundFade = false;
+      removeAudioGestureListeners();
+      engine.context.onstatechange = null;
+      engine.oscillators.forEach((oscillator) => {
+        oscillator.onended = null;
+        oscillator.disconnect();
+      });
+      engine.secondaryGain.disconnect();
+      engine.filter.disconnect();
+      engine.outputGain.disconnect();
+      if (engine.context.state !== 'closed') {
+        void engine.context.close().catch(() => {});
+      }
+    };
+
+    const handleAudioGesture = () => {
+      if (!sound || sound.closed || sound.stopping) {
+        removeAudioGestureListeners();
+        return;
+      }
+      if (sound.context.state === 'running') {
+        removeAudioGestureListeners();
+        return;
+      }
+      if (sound.context.state !== 'suspended') return;
+
+      void sound.context
+        .resume()
+        .then(() => {
+          if (sound?.context.state === 'running') removeAudioGestureListeners();
+        })
+        .catch(() => {
+          // Autoplay restrictions can keep audio silent until a user gesture.
+        });
+    };
+
+    const startSound = () => {
+      if (!ENABLE_SOUND || soundAttempted) return;
+      soundAttempted = true;
+      if (typeof window.AudioContext === 'undefined') return;
+
+      const audioContext = new window.AudioContext();
+      const primaryOscillator = audioContext.createOscillator();
+      const secondaryOscillator = audioContext.createOscillator();
+      const secondaryGain = audioContext.createGain();
+      const filter = audioContext.createBiquadFilter();
+      const outputGain = audioContext.createGain();
+      const startedAt = audioContext.currentTime;
+
+      primaryOscillator.type = 'sawtooth';
+      secondaryOscillator.type = 'square';
+      primaryOscillator.frequency.setValueAtTime(FREQ_START, startedAt);
+      secondaryOscillator.frequency.setValueAtTime(FREQ_START, startedAt);
+      secondaryOscillator.detune.setValueAtTime(SOUND_DETUNE_CENTS, startedAt);
+      secondaryGain.gain.setValueAtTime(SOUND_SECONDARY_GAIN, startedAt);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(FILTER_START_HZ, startedAt);
+      filter.Q.setValueAtTime(FILTER_RESONANCE, startedAt);
+      outputGain.gain.setValueAtTime(0, startedAt);
+      outputGain.gain.linearRampToValueAtTime(
+        SOUND_VOLUME,
+        startedAt + SOUND_ATTACK_MS / MILLISECONDS_PER_SECOND
+      );
+
+      primaryOscillator.connect(filter);
+      secondaryOscillator.connect(secondaryGain);
+      secondaryGain.connect(filter);
+      filter.connect(outputGain);
+      outputGain.connect(audioContext.destination);
+
+      sound = {
+        context: audioContext,
+        oscillators: [primaryOscillator, secondaryOscillator],
+        secondaryGain,
+        filter,
+        outputGain,
+        stopping: false,
+        closed: false,
+        endedOscillators: 0,
+        startedAt,
+      };
+
+      const engine = sound;
+      const handleOscillatorEnded = () => {
+        engine.endedOscillators += 1;
+        if (engine.endedOscillators === engine.oscillators.length) closeSoundContext();
+      };
+      engine.oscillators.forEach((oscillator) => {
+        oscillator.onended = handleOscillatorEnded;
+      });
+      audioContext.onstatechange = () => {
+        if (engine.stopping && audioContext.state !== 'running') closeSoundContext();
+      };
+      engine.oscillators.forEach((oscillator) => oscillator.start());
+
+      if (audioContext.state === 'suspended') {
+        window.addEventListener('pointerdown', handleAudioGesture);
+        window.addEventListener('keydown', handleAudioGesture);
+        audioGestureListenersAttached = true;
+      }
+    };
+
+    const updateSound = (progress: number) => {
+      if (!sound || sound.closed || sound.stopping) return;
+      const time = sound.context.currentTime;
+      const frequency = FREQ_START + (FREQ_END - FREQ_START) * progress;
+      const filterFrequency = FILTER_START_HZ + (FILTER_END_HZ - FILTER_START_HZ) * progress;
+      sound.oscillators.forEach((oscillator) => {
+        oscillator.frequency.setTargetAtTime(frequency, time, SOUND_AUTOMATION_SECONDS);
+      });
+      sound.filter.frequency.setTargetAtTime(
+        filterFrequency,
+        time,
+        SOUND_AUTOMATION_SECONDS
+      );
+    };
+
+    const stopSound = (fadeDurationMs: number) => {
+      if (!sound || sound.closed || sound.stopping) return;
+      const engine = sound;
+      engine.stopping = true;
+      removeAudioGestureListeners();
+
+      if (engine.context.state !== 'running') {
+        closeSoundContext();
+        return;
+      }
+
+      const now = engine.context.currentTime;
+      const attackProgress = clamp(
+        (now - engine.startedAt) / (SOUND_ATTACK_MS / MILLISECONDS_PER_SECOND),
+        0,
+        1
+      );
+      const fadeEnd = now + fadeDurationMs / MILLISECONDS_PER_SECOND;
+      engine.outputGain.gain.cancelScheduledValues(now);
+      engine.outputGain.gain.setValueAtTime(SOUND_VOLUME * attackProgress, now);
+      engine.outputGain.gain.linearRampToValueAtTime(0, fadeEnd);
+      engine.oscillators.forEach((oscillator) => oscillator.stop(fadeEnd));
+      preserveSoundFade = true;
+    };
 
     const resizeCanvas = () => {
       const bounds = canvas.getBoundingClientRect();
@@ -454,6 +641,7 @@ export function ZipIntro() {
       window.removeEventListener('resize', resizeCanvas);
       window.removeEventListener('keydown', handleKeyDown);
       root.removeEventListener('pointerdown', handlePointerDown);
+      removeAudioGestureListeners();
       document.body.style.overflow = originalOverflow;
       html.dataset.zipIntro = 'skip';
       setMounted(false);
@@ -462,6 +650,7 @@ export function ZipIntro() {
     const skipIntro = () => {
       if (disposed || fading) return;
       fading = true;
+      stopSound(SOUND_FADE_OUT_MS);
       cancelAnimationFrame(frameId);
       root.style.transition = `opacity ${SKIP_FADE_DURATION_MS}ms ease-out`;
       root.style.opacity = '0';
@@ -490,11 +679,15 @@ export function ZipIntro() {
       }
       const elapsed = timestamp - startTime;
       const timedProgress = clamp((elapsed - PAUSE_DURATION_MS) / DRIVE_DURATION_MS, 0, 1);
+      const easedProgress = easeDriveProgress(timedProgress);
+      startSound();
+      updateSound(easedProgress);
       const bounds = canvas.getBoundingClientRect();
       drawZipFrame(context, bounds.width, bounds.height, timedProgress, elapsed);
       root.style.backgroundColor = 'transparent';
 
       if (elapsed >= TOTAL_DURATION_MS) {
+        stopSound(SOUND_END_FADE_OUT_MS);
         removeIntro();
         return;
       }
@@ -515,6 +708,8 @@ export function ZipIntro() {
       window.removeEventListener('resize', resizeCanvas);
       window.removeEventListener('keydown', handleKeyDown);
       root.removeEventListener('pointerdown', handlePointerDown);
+      removeAudioGestureListeners();
+      if (!preserveSoundFade) closeSoundContext();
       document.body.style.overflow = originalOverflow;
     };
   }, []);
