@@ -29,7 +29,7 @@ export function ProjectsSection() {
             sector="SELECTED WORK"
             title="Things I have built."
             accentWord="built."
-            subtitle="02 FEATURED"
+            subtitle={`${String(featuredProjects.length).padStart(2, '0')} FEATURED`}
           />
         </div>
 

@@ -33,6 +33,16 @@ export const projects: Project[] = [
     featured: true,
   },
   {
+    id: 'village-evolution',
+    name: 'Village Evolution',
+    description:
+      'A tiny pixel village where five people with random brains try to learn how not to starve. The best brains are copied, mixed and mutated each generation.',
+    tags: ['Python', 'Pygame', 'Neuroevolution', 'Genetic Algorithm'],
+    status: 'in-development',
+    githubUrl: 'https://github.com/Deva000001/village-evolution',
+    featured: true,
+  },
+  {
     id: 'mlkit-text-recognition',
     name: 'MLKit Text Recognition App',
     description: 'Android application for on-device text extraction directly from the camera feed.',
